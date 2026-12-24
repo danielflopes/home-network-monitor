@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rede da casa</title>
+<link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WiFi Termo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a78d6">
+<style>
+:root{
+  color-scheme: light;
+  --plane:#f9f9f7; --surface:#fcfcfb;
+  --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#8b5cf6;
+  --o1:#0e9594; --o2:#d6408f; --o3:#8d6e46; --o4:#5b6b8c; --o5:#78843c;
+  --good:#0ca30c; --warn:#fab219; --deg:#d98a00; --serious:#ec835a; --crit:#d03b3b;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --plane:#0d0d0d; --surface:#1a1a19;
+    --ink:#fff; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#a78bfa;
+    --deg:#f0a020;
+    --o1:#22b8b7; --o2:#e85fa8; --o3:#b08a5e; --o4:#7f92b8; --o5:#9aab55;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --plane:#0d0d0d; --surface:#1a1a19;
+  --ink:#fff; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#a78bfa;
+  --o1:#22b8b7; --o2:#e85fa8; --o3:#b08a5e; --o4:#7f92b8; --o5:#9aab55;
+  --deg:#f0a020;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 20px 72px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+.periodo{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--ring);border-radius:12px;
+  padding:16px 20px;margin:14px 0 20px}
+.periodo-range{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.periodo-meta{color:var(--muted);font-size:12.5px;margin-top:3px}
+.janelas{display:flex;gap:8px;flex-wrap:wrap}
+.janelas button{font:inherit;font-size:13px;color:var(--ink2);background:var(--plane);
+  border:1px solid var(--ring);border-radius:999px;padding:6px 14px;cursor:pointer}
+.janelas button.on{color:var(--ink);border-color:var(--ink2);font-weight:600}
+.tabs{display:flex;gap:2px;margin:0 0 20px;flex-wrap:wrap;border-bottom:1px solid var(--grid)}
+.tabs button{font:inherit;font-size:13.5px;color:var(--ink2);background:transparent;
+  border:none;border-bottom:2px solid transparent;padding:10px 6px;margin-right:16px;cursor:pointer}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.painel{display:none}
+.painel.on{display:block}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px;
+  padding:20px;margin-bottom:20px}
+.card h2{font-size:15px;margin:0 0 2px;letter-spacing:-.005em}
+.card .hint{color:var(--muted);font-size:12.5px;margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:14px 16px}
+.tile .k{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+.tile .v{font-size:27px;line-height:1.15;margin-top:4px;letter-spacing:-.02em}
+.tile .n{color:var(--ink2);font-size:12px;margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 12px;font-size:12.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:11px;height:11px;border-radius:3px;flex:none}
+.scroll{overflow-x:auto}
+svg{display:block;max-width:100%}
+.tip{position:fixed;pointer-events:none;opacity:0;transition:opacity .1s;
+  background:var(--surface);border:1px solid var(--ring);border-radius:9px;
+  padding:9px 11px;font-size:12.5px;box-shadow:0 6px 22px rgba(0,0,0,.14);z-index:9;
+  min-width:150px}
+.tip b{display:block;margin-bottom:5px;font-size:11.5px;color:var(--ink2);font-weight:600}
+.tip .row{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.tip .row em{font-style:normal;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.tip .row strong{font-weight:600;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--grid)}
+.esq-c{text-align:left!important}
+th:first-child,td:first-child{text-align:left;font-variant-numeric:normal}
+th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--ink2);font-size:12.5px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink2)}
+.aviso{background:color-mix(in srgb,var(--deg) 14%,var(--surface));border:1px solid var(--deg);
+  border-radius:12px;padding:12px 16px;margin:0 0 20px;font-size:13.5px}
+.arvore{list-style:none;margin:0;padding:0}
+.arvore ul{list-style:none;margin:0;padding:0 0 0 22px;border-left:1px solid var(--grid);margin-left:7px}
+.arvore li{padding:3px 0}
+.arvore .pct{margin-left:auto;color:var(--ink2);font-variant-numeric:tabular-nums;font-size:13px}
+.arvore .no{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.est-ok{color:var(--good);font-weight:700}.est-deg{color:var(--deg);font-weight:700}.est-crit{color:var(--crit);font-weight:700}
+.etq{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);
+  border:1px solid var(--grid);border-radius:999px;padding:0 7px}
+.mot{color:var(--ink2);font-size:12.5px}
+tr.origem td{background:color-mix(in srgb,var(--crit) 10%,transparent);font-weight:600}
+.pill b{width:9px;height:9px;border-radius:50%;display:inline-block}
+.avisos th,.avisos td{text-align:left;vertical-align:top}
+.avisos td.canal{white-space:nowrap}
+.avisos .grupo td{border-top:1px solid var(--axis)}.avisos .grupo td:first-child{font-weight:600}
+.canal-unifi{color:var(--s1);font-weight:600}.canal-ntfy{color:var(--s3);font-weight:600}
+.canal-nada{color:var(--muted)}
+.avisos-nota{color:var(--ink2);font-size:12.5px;margin:12px 0 0}
+/* linha do tempo: em ecra estreito o nome fica por cima do fio e preso a
+   esquerda; so o contentor .tl-rolo rola para os lados, a pagina nao. */
+.tl-rolo{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.tl-conteudo{--col-nome:140px;--col-fonte:50px}
+.tl-conteudo svg{max-width:none}
+.tl-linha{padding:2px 0}
+.tl-nome,.tl-fonte{position:sticky;left:0;width:max-content;white-space:nowrap}
+.tl-nome{color:var(--ink2);font-size:13px;line-height:1.35}
+.tl-fonte{display:block;color:var(--muted);font-size:11px;line-height:1.3}
+.tl-dica{display:none;color:var(--muted);font-size:12.5px;margin:0 0 8px}
+@media (max-width:700px){ .tl-dica{display:block} }
+@media (min-width:701px){
+  .tl-linha,.tl-eixo{display:grid;grid-template-columns:var(--col-nome) 1fr;align-items:center}
+  .tl-linha{padding:1px 0}
+  .tl-nome,.tl-fonte{position:static;justify-self:end;padding-right:10px;font-size:12px}
+  .tl-fio{display:grid;grid-template-columns:var(--col-fonte) max-content;align-items:center}
+  .tl-fio svg{grid-column:2}
+  .tl-eixo svg{grid-column:2;margin-left:var(--col-fonte)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rede da casa</h1>
+
+  <div class="periodo">
+    <div>
+      <div class="periodo-range" id="periodo-range"></div>
+      <div class="periodo-meta" id="periodo-meta"></div>
+    </div>
+    <div class="janelas" id="janelas"></div>
+  </div>
+
+  <div class="aviso" id="sem-novos" role="status" hidden></div>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <div class="painel" id="painel-casa">
+    <div class="aviso" id="casa-aviso" hidden></div>
+    <div class="card">
+      <h2>Estado agora</h2>
+      <p class="hint" id="casa-verif"></p>
+      <ul class="arvore" id="casa-arvore"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Linha do tempo da casa</h2>
+      <p class="hint">Um fio por alvo. Verde calmo é saudável, âmbar é degradado (a ligação funciona mas está doente), vermelho é em baixo.</p>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--good);opacity:.26"></i>✓ saudável</span>
+        <span><i class="sw" style="background:var(--deg)"></i>⚠ degradado</span>
+        <span><i class="sw" style="background:var(--crit)"></i>✕ em baixo</span>
+        <span><i class="sw" style="background:var(--axis)"></i>· sem dados</span>
+      </div>
+      <p class="tl-dica">↔ Desliza o gráfico para os lados. Abre na hora mais recente.</p>
+      <div class="tl-rolo" id="c-timeline-casa" tabindex="0" role="group" aria-label="Linha do tempo"></div>
+    </div>
+
+    <div class="card">
+      <h2>Eventos</h2>
+      <p class="hint">Mais recentes primeiro. A linha realçada é onde a falha nasceu (causa igual ao alvo).</p>
+      <div class="scroll"><table id="tab-eventos"></table></div>
+    </div>
+
+    <div class="card" id="casa-saude">
+      <h2>Saúde das ligações</h2>
+      <p class="hint">Velocidade negociada, erros e perdas por alvo, medidos de 5 em 5 minutos.</p>
+      <div class="scroll"><table id="tab-saude"></table></div>
+      <div id="casa-erros" style="margin-top:16px">
+        <div class="legend" id="leg-erros"></div>
+        <div class="scroll"><svg id="c-erros"></svg></div>
+      </div>
+    </div>
+
+    <div class="card" id="casa-avisos">
+      <h2>Que avisos recebo e de onde</h2>
+      <p class="hint">A app UniFi avisa Internet, Router e AP Garagem; o ntfy avisa o resto (e também o AP Garagem).</p>
+      <div class="scroll"><table class="avisos">
+        <thead><tr><th>Grupo</th><th>Alerta</th><th>App UniFi</th><th>ntfy</th></tr></thead>
+        <tbody id="tab-avisos"></tbody></table></div>
+      <p class="avisos-nota">Se o switch cair, chega 1 aviso ntfy: &quot;Switch caiu — afeta: ...&quot; (a app UniFi pode avisar também o AP Garagem).</p>
+      <p class="avisos-nota" id="avisos-ntfy"></p>
+    </div>
+  </div>
+
+  <div class="painel" id="painel-termostatos">
+    <div class="tiles" id="tiles"></div>
+    <div class="card">
+      <h2>Ligação ao longo do tempo</h2>
+      <p class="hint">Um bloco por aparelho, com dois fios: <b>router</b> é o UniFi a ver o aparelho na rede; <b>HA</b> é a entidade a responder no Home Assistant. Se o router está verde e o HA vermelho, a queda não foi da rede.</p>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--good);opacity:.26"></i>✓ ligado</span>
+        <span><i class="sw" style="background:var(--crit)"></i>✕ fora da rede</span>
+        <span><i class="sw" style="background:var(--ink)"></i>│ reconexão</span>
+        <span><i class="sw" style="background:var(--axis)"></i>· sem dados</span>
+      </div>
+      <p class="tl-dica">↔ Desliza o gráfico para os lados. Abre na hora mais recente.</p>
+      <div class="tl-rolo" id="c-timeline" tabindex="0" role="group" aria-label="Linha do tempo"></div>
+    </div>
+
+    <div class="card">
+      <h2>Força de sinal</h2>
+      <p class="hint">Eixo em dBm, medidos pelo router. Mais perto de zero é melhor; abaixo de −75 começa a ser frágil.</p>
+      <div class="legend" id="leg-sinal"></div>
+      <div class="scroll"><svg id="c-sinal"></svg></div>
+    </div>
+
+    <div class="card">
+      <h2>Resumo</h2>
+      <div class="scroll"><table id="tab"></table></div>
+      <details><summary>Estado das entidades no Home Assistant</summary>
+        <div class="scroll"><table id="tab-ha"></table></div>
+      </details>
+    </div>
+  </div>
+
+  <div class="painel" id="painel-infra">
+    <div class="card">
+      <h2>Ocupação do ar na banda 2.4 GHz</h2>
+      <p class="hint">Eixo em % de tempo com o canal ocupado. Acima de 50 % começam as quedas.</p>
+      <div class="legend" id="leg-air"></div>
+      <div class="scroll"><svg id="c-air"></svg></div>
+    </div>
+
+    <div class="card">
+      <h2>Retransmissões</h2>
+      <p class="hint">Eixo em % de pacotes reenviados. Sobe quando o canal está sujo.</p>
+      <div class="legend" id="leg-retr"></div>
+      <div class="scroll"><svg id="c-retr"></svg></div>
+    </div>
+  </div>
+
+  <div class="painel" id="painel-camaras">
+    <div class="card">
+      <h2>Câmaras</h2>
+      <p class="hint">Mesmo SSID e AP dos termóstatos, sem entidade no Home Assistant. Servem de comparação: se não caem, a avaria é do módulo WiFi dos termóstatos.</p>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--good);opacity:.26"></i>✓ ligado</span>
+        <span><i class="sw" style="background:var(--crit)"></i>✕ fora da rede</span>
+        <span><i class="sw" style="background:var(--ink)"></i>│ reconexão</span>
+        <span><i class="sw" style="background:var(--axis)"></i>· sem dados</span>
+      </div>
+      <p class="tl-dica">↔ Desliza o gráfico para os lados. Abre na hora mais recente.</p>
+      <div class="tl-rolo" id="c-timeline-camaras" tabindex="0" role="group" aria-label="Linha do tempo"></div>
+      <div class="legend" id="leg-camaras" style="margin-top:16px"></div>
+      <div class="scroll"><svg id="c-sinal-camaras"></svg></div>
+      <div class="scroll" style="margin-top:16px"><table id="tab-camaras"></table></div>
+    </div>
+  </div>
+
+  <div class="painel" id="painel-outros">
+    <div class="card">
+      <h2>Outros</h2>
+      <p class="hint">Outros aparelhos no mesmo SSID, sem entidade no Home Assistant. Também servem de comparação.</p>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--good);opacity:.26"></i>✓ ligado</span>
+        <span><i class="sw" style="background:var(--crit)"></i>✕ fora da rede</span>
+        <span><i class="sw" style="background:var(--ink)"></i>│ reconexão</span>
+        <span><i class="sw" style="background:var(--axis)"></i>· sem dados</span>
+      </div>
+      <p class="tl-dica">↔ Desliza o gráfico para os lados. Abre na hora mais recente.</p>
+      <div class="tl-rolo" id="c-timeline-outros" tabindex="0" role="group" aria-label="Linha do tempo"></div>
+      <div class="legend" id="leg-outros" style="margin-top:16px"></div>
+      <div class="scroll"><svg id="c-sinal-outros"></svg></div>
+      <div class="scroll" style="margin-top:16px"><table id="tab-outros"></table></div>
+    </div>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const JANELAS = /*DADOS*/null;
+const FONTE = "https://network-monitor.rede-casa-21.workers.dev";
+/* Sem dados dentro da pagina = modo ao vivo: vai busca-los a FONTE. */
+const AO_VIVO = !JANELAS;
+const DADOS = JANELAS || {};
+const ROTULOS_JANELA = {'24h':'24 horas','7d':'7 dias','tudo':'Tudo'};
+const chaves = AO_VIVO ? ['24h','7d'] : Object.keys(JANELAS);
+let chaveJanela = chaves[0];   // a escolhida
+let chaveVista = chaveJanela;  // a desenhada (difere enquanto a escolhida carrega)
+let D, T, t0, t1, W, FAIXAS;
+
+const SV = ['--s1','--s2','--s3','--s4','--s5'];
+const cor = s => getComputedStyle(document.body).getPropertyValue(SV[(s-1)%SV.length]).trim();
+const NS = 'http://www.w3.org/2000/svg';
+const el = (n,a={}) => { const e=document.createElementNS(NS,n);
+  for(const k in a) e.setAttribute(k,a[k]); return e; };
+const hora = t => new Date(t*1000).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+const quando = t => new Date(t*1000).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const tip = document.getElementById('tip');
+const ML=48, MR=16;
+const px = t => ML + (t-t0)/((t1-t0)||1) * (W-ML-MR);
+
+/* ---------- escolha de janela ---------- */
+const elJanelas = document.getElementById('janelas');
+if(chaves.length > 1){
+  elJanelas.innerHTML = chaves.map(c=>
+    `<button data-c="${c}">${ROTULOS_JANELA[c]||c}</button>`).join('');
+  elJanelas.querySelectorAll('button').forEach(b=>
+    b.addEventListener('click', ()=>{
+      if(AO_VIVO) return escolherJanela(b.dataset.c);
+      chaveJanela = chaveVista = b.dataset.c; renderizarTudo(); }));
+}
+function marcarJanela(){
+  elJanelas.querySelectorAll('button').forEach(b=>
+    b.classList.toggle('on', b.dataset.c===chaveJanela));
+}
+
+/* ---------- posicao das linhas do tempo (sobrevive a redesenhar) ---------- */
+const posRolo = new Map();
+let ultimoScroll = 0;
+document.querySelectorAll('.tl-rolo').forEach(r=> r.addEventListener('scroll', ()=>{
+  if(!r.clientWidth) return;
+  ultimoScroll = Date.now();
+  posRolo.set(r.id, {x:r.scrollLeft, fim:r.scrollLeft >= r.scrollWidth - r.clientWidth - 4});
+}, {passive:true}));
+
+/* ---------- abas por assunto ---------- */
+const TABS = [
+  {id:'casa', rotulo:'Casa'},
+  {id:'termostatos', rotulo:'Termóstatos'},
+  {id:'infra', rotulo:'WiFi'},
+  {id:'camaras', rotulo:'Câmaras'},
+  {id:'outros', rotulo:'Outros'},
+];
+let abaAtiva = TABS[0].id;
+const elTabs = document.getElementById('tabs');
+
+function montarAbas(){
+  const disponiveis = TABS.filter(t=>{
+    if(t.id==='casa') return !!D.casa;
+    if(t.id==='infra') return D.tem_unifi;
+    if(t.id==='camaras') return D.tem_unifi && D.camaras && D.camaras.length;
+    if(t.id==='outros') return D.tem_unifi && D.outros && D.outros.length;
+    return true;
+  });
+  if(!disponiveis.some(t=>t.id===abaAtiva)) abaAtiva = disponiveis[0].id;
+  const lista = disponiveis.map(t=>t.id).join();
+  if(elTabs.dataset.lista !== lista){ // nao recriar os botoes a cada atualizacao
+    elTabs.dataset.lista = lista;
+    elTabs.innerHTML = disponiveis.map(t=>`<button data-t="${t.id}">${t.rotulo}</button>`).join('');
+    elTabs.querySelectorAll('button').forEach(b=>
+      b.addEventListener('click', ()=>{ abaAtiva=b.dataset.t; aplicarAba(); }));
+  }
+  aplicarAba();
+}
+function aplicarAba(){
+  elTabs.querySelectorAll('button').forEach(b=> b.classList.toggle('on', b.dataset.t===abaAtiva));
+  TABS.forEach(t=>{
+    const p = document.getElementById('painel-'+t.id);
+    if(p) p.classList.toggle('on', t.id===abaAtiva);
+  });
+  /* so da para posicionar depois de o painel estar visivel */
+  document.querySelectorAll('.painel.on .tl-rolo').forEach(r=>{
+    if(r.dataset.posto || !r.firstChild) return;
+    const m = posRolo.get(r.id);
+    r.scrollLeft = m && !m.fim ? m.x : r.scrollWidth; r.dataset.posto = '1';
+  });
+}
+
+function eixoX(svg,H,MT,MB){
+  const passos = 6;
+  for(let i=0;i<=passos;i++){
+    const t = t0 + (t1-t0)*i/passos, x = px(t);
+    svg.appendChild(el('line',{x1:x,x2:x,y1:MT,y2:H-MB,stroke:'var(--grid)','stroke-width':1}));
+    const tx = el('text',{x:x,y:H-MB+16,fill:'var(--muted)','font-size':11,'text-anchor':'middle'});
+    tx.textContent = hora(t); svg.appendChild(tx);
+  }
+}
+
+/* ---------- 1. timeline ---------- */
+/* Um bloco por aparelho; dentro, um fio por fonte (router / HA). No telemovel
+   o grafico e mais largo que o ecra (PXH px por hora) e rola para os lados;
+   no computador ocupa a largura toda. */
+const estreito = matchMedia('(max-width:700px)');
+
+/* marcas em horas certas (hora local), com pelo menos 56 px entre elas */
+function marcas(larg){
+  const pxHora = larg / (((t1-t0)||1)/3600);
+  const passo = [1,2,3,6,12,24].find(p=>p*pxHora>=56) || 24;
+  const dias = Math.max(1, Math.ceil(56/(24*pxHora)));
+  const lista = [];
+  const d = new Date(t0*1000); d.setMinutes(0,0,0);
+  let nDia = 0;
+  for(; d.getTime()/1000<=t1; d.setTime(d.getTime()+3600e3)){
+    const h = d.getHours(), t = d.getTime()/1000;
+    if(t<t0 || h%passo) continue;
+    if(h===0){ if(nDia++%dias) continue;
+      lista.push({t, dia:true,
+        txt:d.toLocaleDateString('pt-PT',{weekday:'short'}).replace('.','').slice(0,3)+' '+d.getDate()});
+    } else if(dias===1) lista.push({t, dia:false, txt:hora(t)});
+  }
+  return lista;
+}
+
+/* T = instantes de cada valor de f.online; antes do primeiro e "sem dados". */
+function desenharTimeline(id, faixas, tempos=T){
+  const caixa = document.getElementById(id);
+  const comFontes = faixas.some(d=>(d.fios||[]).some(f=>f.fonte));
+  const horas = Math.max(1,(t1-t0)/3600);
+  /* largura util dentro do cartao (o painel pode estar escondido, mede-se fora) */
+  const util = document.querySelector('.periodo').clientWidth - 42;
+  const larg = estreito.matches
+    ? Math.round(Math.max(util, Math.min(12000, horas*(horas<=30?40:12))))
+    : Math.max(300, util - 190);
+  const x = t => (t-t0)/((t1-t0)||1) * larg;
+  const ticks = marcas(larg);
+
+  const novoSvg = H => { const s=el('svg',{viewBox:`0 0 ${larg} ${H}`,width:larg,height:H}); return s; };
+  const eixo = () => {
+    const s = novoSvg(20);
+    ticks.forEach(m=>{
+      const tx = el('text',{x:x(m.t),y:14,'font-size':11.5,
+        fill:m.dia?'var(--ink)':'var(--muted)','font-weight':m.dia?600:400,
+        'text-anchor': x(m.t)<24 ? 'start' : (x(m.t)>larg-24 ? 'end' : 'middle')});
+      tx.textContent = m.txt; s.appendChild(tx);
+    });
+    const d = document.createElement('div'); d.className='tl-eixo'; d.appendChild(s); return d;
+  };
+  const div = (classe, texto) => { const d=document.createElement('div'); d.className=classe;
+    if(texto!==undefined) d.textContent=texto; return d; };
+
+  const conteudo = div('tl-conteudo');
+  conteudo.style.width = estreito.matches ? larg+'px' : 'auto';
+  if(!comFontes){ conteudo.style.setProperty('--col-nome','190px');
+    conteudo.style.setProperty('--col-fonte','0px'); }
+  conteudo.appendChild(eixo());
+
+  const alto = estreito.matches ? 16 : 12, folga = estreito.matches ? 2 : 3, H = alto + 2*folga;
+  faixas.forEach(d=>{
+    const fios = d.fios || [{fonte:'', online:d.online, uptime:d.uptime}];
+    const linha = div('tl-linha');
+    linha.appendChild(div('tl-nome', d.rotulo));
+    const grupo = div('tl-fios');
+
+    fios.forEach(f=>{
+      const svg = novoSvg(H), yf = folga;
+      ticks.forEach(m=> svg.appendChild(el('line',{x1:x(m.t),x2:x(m.t),y1:0,y2:H,
+        stroke:m.dia?'var(--axis)':'var(--grid)','stroke-width':m.dia?2:1})));
+      // chao = ligado (tom calmo); so as falhas levam cor saturada
+      svg.appendChild(el('rect',{x:0,y:yf,width:larg,height:alto,rx:3,
+        fill:'var(--good)','fill-opacity':.26}));
+      // 1 = ligado (fica o chao verde), 0 = fora da rede, null = sem dados.
+      let ini=null, tipo=null;
+      const fecha = fimJ => {
+        const x1=Math.min(x(tempos[ini]),larg-3), x2=Math.max(x(tempos[fimJ]),x1+3);
+        svg.appendChild(el('rect',{x:x1,y:yf,width:x2-x1,height:alto,rx:1.5,
+          fill: tipo==='falha' ? 'var(--crit)' : (tipo==='deg' ? 'var(--deg)' : 'var(--axis)')}));
+        ini=null;
+      };
+      if(tempos[0]-t0>180) svg.appendChild(el('rect',{x:0,y:yf,width:x(tempos[0]),height:alto,
+        rx:1.5,fill:'var(--axis)'}));
+      f.online.forEach((v,j)=>{
+        const tj = v===1 ? null : (v===0 ? 'falha' : (v===2 ? 'deg' : 'sem'));
+        if(tj!==tipo){ if(ini!==null) fecha(j-1); tipo=tj; ini = tj? j : null; }
+        if(j===f.online.length-1 && ini!==null) fecha(j);
+      });
+      for(let j=1;f.uptime && j<f.uptime.length;j++){
+        const a=f.uptime[j-1], c=f.uptime[j];
+        if(c!==null && ((a!==null && c<a) || a===null)){
+          svg.appendChild(el('line',{x1:x(tempos[j]),x2:x(tempos[j]),y1:0,y2:H,
+            stroke:'var(--ink)','stroke-width':1.5}));
+        }
+      }
+      const fio = div('tl-fio');
+      if(f.fonte) fio.appendChild(div('tl-fonte', f.fonte));
+      fio.appendChild(svg);
+      grupo.appendChild(fio);
+    });
+
+    linha.appendChild(grupo);
+    conteudo.appendChild(linha);
+  });
+  conteudo.appendChild(eixo());
+  delete caixa.dataset.posto;
+  caixa.replaceChildren(conteudo);
+}
+
+/* ---------- gráfico de linhas genérico ---------- */
+function linhas(idSvg, idLeg, series, {unidade='', dominio=null, minZero=false, tempos=T}={}){
+  const svg = document.getElementById(idSvg);
+  svg.innerHTML='';
+  const H=250, MT=14, MB=26;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('width',W); svg.setAttribute('height',H);
+  svg.onpointermove = svg.onpointerleave = null;
+  const vals = series.flatMap(s=>s.v).filter(v=>v!==null && v!==undefined);
+  if(!vals.length){ return; }
+  /* sem spread: com dezenas de milhares de pontos rebenta a pilha */
+  let vMin=Infinity, vMax=-Infinity;
+  for(const v of vals){ if(v<vMin) vMin=v; if(v>vMax) vMax=v; }
+  let lo = dominio? dominio[0] : vMin, hi = dominio? dominio[1] : vMax;
+  if(lo===hi){ lo-=1; hi+=1; }
+  const pad=(hi-lo)*0.12;
+  if(!dominio){ lo-=pad; hi+=pad; if(minZero && lo<0) lo=0; }
+  const py = v => MT + (hi-v)/(hi-lo)*(H-MT-MB);
+
+  for(let i=0;i<=4;i++){
+    const v = lo + (hi-lo)*i/4, y = py(v);
+    svg.appendChild(el('line',{x1:ML,x2:W-MR,y1:y,y2:y,stroke:'var(--grid)','stroke-width':1}));
+    const tx = el('text',{x:ML-9,y:y+4,fill:'var(--muted)','font-size':11,'text-anchor':'end'});
+    tx.textContent = Math.round(v); svg.appendChild(tx);
+  }
+  eixoX(svg,H,MT,MB);
+
+  series.forEach(s=>{
+    let d='', aberto=false;
+    s.v.forEach((v,j)=>{
+      if(v===null||v===undefined){ aberto=false; return; }
+      d += (aberto?' L ':' M ') + px(tempos[j]).toFixed(1) + ' ' + py(v).toFixed(1);
+      aberto=true;
+    });
+    svg.appendChild(el('path',{d:d.trim(),fill:'none',stroke:s.cor,'stroke-width':2,
+      'stroke-linejoin':'round','stroke-linecap':'round'}));
+  });
+
+  const cross = el('line',{y1:MT,y2:H-MB,stroke:'var(--axis)','stroke-width':1,opacity:0});
+  svg.appendChild(cross);
+  const pontos = series.map(s=>{ const c=el('circle',{r:4.5,fill:s.cor,stroke:'var(--surface)',
+    'stroke-width':2,opacity:0}); svg.appendChild(c); return c; });
+
+  /* on...= em vez de addEventListener: redesenhar nao acumula ouvintes */
+  svg.onpointermove = ev=>{
+    const r = svg.getBoundingClientRect(), esc = W/r.width;
+    const x = (ev.clientX-r.left)*esc;
+    if(x<ML||x>W-MR) return;
+    const alvo = t0 + (x-ML)/(W-ML-MR)*(t1-t0);
+    let j=0, melhor=Infinity;
+    tempos.forEach((t,i)=>{ const dd=Math.abs(t-alvo); if(dd<melhor){melhor=dd;j=i;} });
+    cross.setAttribute('x1',px(tempos[j])); cross.setAttribute('x2',px(tempos[j])); cross.setAttribute('opacity',1);
+    let html = `<b>${quando(tempos[j])}</b>`;
+    series.forEach((s,k)=>{
+      const v = s.v[j];
+      if(v===null||v===undefined){ pontos[k].setAttribute('opacity',0);
+        html += `<div class="row"><em><i class="sw" style="background:${s.cor}"></i>${s.nome}</em><strong>—</strong></div>`;
+        return; }
+      pontos[k].setAttribute('cx',px(tempos[j])); pontos[k].setAttribute('cy',py(v)); pontos[k].setAttribute('opacity',1);
+      html += `<div class="row"><em><i class="sw" style="background:${s.cor}"></i>${s.nome}</em><strong>${v}${unidade}</strong></div>`;
+    });
+    tip.innerHTML = html; tip.style.opacity=1;
+    const tw = tip.offsetWidth;
+    tip.style.left = Math.min(ev.clientX+14, window.innerWidth-tw-12)+'px';
+    tip.style.top = Math.max(8, ev.clientY-14)+'px';
+  };
+  svg.onpointerleave = ()=>{ tip.style.opacity=0; cross.setAttribute('opacity',0);
+    pontos.forEach(p=>p.setAttribute('opacity',0)); };
+
+  document.getElementById(idLeg).innerHTML = series.map(s=>
+    `<span><i class="sw" style="background:${s.cor}"></i>${s.nome}</span>`).join('');
+}
+
+/* ---------- termóstatos: sinal ---------- */
+function desenharSinalTermostatos(){
+  const card = document.getElementById('c-sinal').closest('.card');
+  const hint = card.querySelector('.hint');
+  hint.dataset.normal = hint.dataset.normal || hint.textContent;
+  /* esconder (nao apagar): ao vivo, os dados seguintes podem voltar a ter UniFi */
+  card.querySelectorAll('.scroll,.legend').forEach(e=> e.style.display = D.tem_unifi ? '' : 'none');
+  hint.textContent = D.tem_unifi ? hint.dataset.normal
+    : 'Sem dados do UniFi — falta UNIFI_API_KEY no .env. A linha do tempo acima vem do Home Assistant.';
+  if(!D.tem_unifi) return;
+  linhas('c-sinal','leg-sinal',
+    D.dispositivos.map(d=>({nome:d.rotulo,cor:cor(d.slot),v:d.sinal})), {unidade:' dBm'});
+}
+
+/* ---------- rede: ocupação do ar e retransmissões ---------- */
+function desenharRede(){
+  if(!D.tem_unifi) return; // a aba fica escondida neste caso
+  linhas('c-air','leg-air',
+    D.aps.map(a=>({nome:`${a.nome} (canal ${a.canal})`,cor:cor(a.slot),v:a.airtime})),
+    {unidade:' %', dominio:[0,100]});
+  linhas('c-retr','leg-retr',
+    D.aps.map(a=>({nome:a.nome,cor:cor(a.slot),v:a.retries})), {unidade:' %', minZero:true});
+}
+
+
+/* ---------- câmaras e outros (comparação): mesmos 3 elementos ---------- */
+function desenharGrupo(id, lista){
+  if(!(D.tem_unifi && lista && lista.length)) return;
+  desenharTimeline('c-timeline-'+id, lista);
+  const semSinal = !lista.some(d=>(d.sinal||[]).some(v=>v!==null && v!==undefined));
+  linhas('c-sinal-'+id,'leg-'+id,
+    lista.map(d=>({nome:d.rotulo,cor:cor(d.slot),v:d.sinal})), {unidade:' dBm'});
+  /* sem nenhum valor de sinal (aparelhos fora da rede), o gráfico fica vazio: esconde-o */
+  const svgS = document.getElementById('c-sinal-'+id);
+  svgS.style.display = semSinal ? 'none' : '';
+  document.getElementById('leg-'+id).style.display = semSinal ? 'none' : '';
+  document.getElementById('tab-'+id).innerHTML =
+    `<thead><tr><th>Aparelho</th><th>IP</th><th>Online</th><th>Reconexões</th>
+      <th>Sinal mediano</th><th>Melhor</th><th>Pior</th></tr></thead><tbody>`
+    + lista.map(d=>`<tr><td><span class="pill"><b style="background:${cor(d.slot)}"></b>${d.rotulo}</span></td>
+      <td>${d.ip||'—'}</td><td>${d.pct_online} %</td><td>${d.recon}</td>
+      <td>${d.sinal_mediano??'—'} dBm</td><td>${d.sinal_max??'—'}</td><td>${d.sinal_min??'—'}</td></tr>`).join('')
+    + '</tbody>';
+}
+
+
+/* ---------- tabelas ---------- */
+function desenharTabelas(){
+  document.getElementById('tab').innerHTML = D.tem_unifi
+   ? `<thead><tr><th>Aparelho</th><th>IP</th><th>Online</th><th>Reconexões</th>
+       <th>Sinal mediano</th><th>Melhor</th><th>Pior</th></tr></thead><tbody>`
+     + D.dispositivos.map(d=>`<tr><td><span class="pill"><b style="background:${cor(d.slot)}"></b>${d.rotulo}</span></td>
+       <td>${d.ip||'—'}</td><td>${d.pct_online} %</td><td>${d.recon}</td>
+       <td>${d.sinal_mediano??'—'} dBm</td><td>${d.sinal_max??'—'}</td><td>${d.sinal_min??'—'}</td></tr>`).join('')
+     + '</tbody>'
+   : `<thead><tr><th>Termóstato</th><th>Online</th><th>Quedas</th></tr></thead><tbody>`
+     + D.ha.map(h=>`<tr><td>${h.rotulo}</td><td>${h.pct_online} %</td><td>${h.quedas}</td></tr>`).join('')
+     + '</tbody>';
+
+  document.getElementById('tab-ha').innerHTML = D.ha.length
+   ? `<thead><tr><th>Entidade</th><th>Indisponível</th></tr></thead><tbody>`
+     + D.ha.map(h=>`<tr><td>${h.ent}</td><td>${h.pct_indisponivel} %</td></tr>`).join('') + '</tbody>'
+   : '<tbody><tr><td>Sem dados do Home Assistant (falta HA_URL/HA_TOKEN).</td></tr></tbody>';
+}
+
+/* ---------- avisos e ordem dos aparelhos ---------- */
+/* FONTE UNICA: a tabela "Que avisos recebo e de onde" sai daqui, e a ordem dos
+   aparelhos na pagina (estado, linha do tempo, saude) e a ordem em que aparecem
+   aqui. Cada linha: [alerta, canal, alvos]; os nomes sao os de src/alvos.py. */
+const AVISOS = [
+  ['🌐 Internet', [
+    ['Em baixo', 'unifi', ['Internet']],
+    ['Lenta (latência / perdas)', 'unifi']]],
+  ['📡 Router e AP', [
+    ['Router UDR7 desligado ou reiniciado', 'unifi', ['Router UDR7']],
+    ['AP Garagem desligado ou reiniciado', 'ambos', ['AP Garagem']]]],
+  ['🖥️ Dispositivos', [
+    ['Pi fora da rede', 'ntfy', ['Home Assistant (Pi)']],
+    ['Home Assistant pendurado (o Pi responde, o HA não)', 'ntfy'],
+    ['Media server fora da rede', 'ntfy', ['mediaserver']],
+    ['Mac mini parado (via Healthchecks)', 'ntfy'],
+    ['Termóstatos (só registo, sem aviso)', null, ['AC Sala', 'AC Chico', 'AC Dani']],
+    ['Switch em baixo (só a causa raiz)', 'ntfy', ['Switch']],
+    ['Porta com erros ou a perder tráfego', 'ntfy',
+      ['Porta 1 (switch)', 'Porta 2 (mediaserver)', 'Porta 3 (Mac mini)', 'Porta 4']],
+    ['Porta a velocidade baixa', 'ntfy'],
+    ['opisidian, SigenStor e Apple TV em baixo (só registo, sem aviso)', null,
+      ['opisidian', 'SigenStor (bateria)', 'Apple TV Sala']]]],
+  ['🔥 Segurança', [
+    ['Sensor de fumo sem resposta há 10 min', 'ntfy', ['Sensor de fumo (Cozinha)']]]],
+  ['🩺 Saúde', [
+    ['Ligação degradada há mais de 10 min', 'ntfy'],
+    ['Vigia parado (via Healthchecks)', 'ntfy']]],
+  ['🗂️ Meta', [
+    ['Página Home Network Monitor em baixo ou parada', 'ntfy', ['Página do site']]]],
+];
+const ORDEM = AVISOS.flatMap(([,linhas])=>linhas.flatMap(l=>l[2]||[]));
+/* um alvo que falte na lista vai para o fim */
+const posicao = n => { const i=ORDEM.indexOf(n); return i<0 ? ORDEM.length : i; };
+const porOrdem = (lista, nome=x=>x.nome) => [...lista].sort((a,b)=>posicao(nome(a))-posicao(nome(b)));
+
+function desenharAvisos(){
+  const celula = (canal, este, rotulo) => '<td class="canal">'
+    + (canal===este||canal==='ambos' ? `<span class="canal-${este}">${rotulo}</span>` : '<span class="canal-nada">—</span>') + '</td>';
+  document.getElementById('tab-avisos').innerHTML = AVISOS.map(([grupo,linhas])=>
+    linhas.map(([alerta,canal],i)=>`<tr${i?'':' class="grupo"'}><td>${i?'':grupo}</td><td>${alerta}</td>`
+      + celula(canal,'unifi','UniFi') + celula(canal,'ntfy','ntfy') + '</tr>').join('')).join('');
+}
+
+/* ---------- aba Casa ---------- */
+const durac = s => { s=Math.round(s); if(s<60) return s+' s'; const m=Math.round(s/60);
+  if(m<60) return m+' min'; const h=Math.floor(m/60); return h+' h '+String(m%60).padStart(2,'0')+' min'; };
+const esc = x => String(x??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+// 1 saudavel, 2 degradado, 0 em baixo, null sem dados; em baixo tem prioridade.
+function sinaisCasa(f, tempos){
+  let i=0, ok=f.ini, j=0, sa=f.s_ini??null, k=0;
+  const sm = f.s_mud||[];
+  return tempos.map(t=>{
+    while(i<f.mud.length && f.mud[i][0]<=t){ ok=f.mud[i][1]; i++; }
+    while(k<sm.length && sm[k][0]<=t){ sa=sm[k][1]; k++; }
+    if(ok===null||ok===undefined) return null;
+    if(!ok) return 0;
+    return sa==='degradado' ? 2 : 1;
+  });
+}
+
+function desenharCasa(){
+  desenharAvisos();
+  const nt = document.getElementById('avisos-ntfy');
+  if(D.ntfy_topico === null || D.ntfy_topico === undefined){
+    nt.textContent = 'Para subscrever no ntfy (servidor ntfy.sh): o tópico está na versão local.';
+  } else {
+    nt.textContent = 'Para subscrever no ntfy (servidor ntfy.sh): tópico ' + (D.ntfy_topico || 'NTFY_TOPIC não definido');
+  }
+  const C = D.casa; if(!C) return;
+  const at = C.atual;
+  const estado = n => { const a=at[n]; if(!a||a.ok===null) return ['—','muted','sem dados'];
+    if(!a.ok) return ['✕','crit','em baixo'];
+    return a.saude==='degradado' ? ['⚠','deg','degradado'] : ['✓','ok','saudável']; };
+
+  // aviso no topo
+  const deg = C.alvos.filter(a=>at[a.nome] && at[a.nome].ok && at[a.nome].saude==='degradado');
+  const av = document.getElementById('casa-aviso');
+  av.hidden = !deg.length;
+  av.innerHTML = deg.map(a=>`<b>Atenção:</b> ${esc(a.nome)}${at[a.nome].motivo?' — '+esc(at[a.nome].motivo):''}`).join('<br>');
+
+  // ultima verificacao
+  const idade = C.agora - C.verificado;
+  const velho = idade > 600;
+  document.getElementById('casa-verif').innerHTML =
+    `Última verificação: <b style="color:var(--${velho?'crit':'ink2'})">${quando(C.verificado)}</b>`
+    + (velho ? ` — há ${durac(idade)}. O vigia pode ter parado.` : '');
+
+  // arvore por pai
+  const filhos = {}; const nomes = new Set(C.alvos.map(a=>a.nome));
+  porOrdem(C.alvos).forEach(a=>{ const p = (a.pai && nomes.has(a.pai)) ? a.pai : ''; (filhos[p]=filhos[p]||[]).push(a); });
+  const no = a => {
+    const [sim,cl,txt] = estado(a.nome), x = at[a.nome]||{};
+    const extra = x.ok===0 && x.camada ? `<span class="mot">falhou em: ${esc(x.camada)}</span>`
+      : (cl==='deg' && x.motivo ? `<span class="mot">${esc(x.motivo)}</span>` : '');
+    const sub = filhos[a.nome] ? `<ul>${filhos[a.nome].map(no).join('')}</ul>` : '';
+    return `<li><div class="no"><span class="est-${cl}" title="${txt}">${sim}</span><span>${esc(a.nome)}</span>`
+      + (a.critico?'<span class="etq">crítico</span>':'') + extra
+      + `<span class="pct" title="% do tempo online neste período">${x.pct==null?'—':x.pct+' %'}</span></div>${sub}</li>`;
+  };
+  document.getElementById('casa-arvore').innerHTML = (filhos['']||[]).map(no).join('');
+
+  // linha do tempo: de minuto a minuto na janela toda, sem depender das amostras
+  const minutos = []; for(let t=t0; t<t1; t+=60) minutos.push(t); minutos.push(t1);
+  const porNome = Object.fromEntries(C.fios.map(f=>[f.nome,f]));
+  const faixas = porOrdem(C.alvos).map(a=>{ const o = sinaisCasa(porNome[a.nome], minutos);
+    return {rotulo:a.nome, fios:[{fonte:'',online:o,uptime:null}],
+            recon:o.filter((v,j)=>v===0&&j&&o[j-1]!==0).length}; });
+  desenharTimeline('c-timeline-casa', faixas, minutos);
+
+  // eventos
+  const evs = C.eventos;
+  document.getElementById('tab-eventos').innerHTML = evs.length
+    ? '<thead><tr><th>Início</th><th>Duração</th><th class="esq-c">Alvo</th><th class="esq-c">Tipo</th><th class="esq-c">Causa</th></tr></thead><tbody>'
+      + evs.map(e=>`<tr class="${e.causa===e.alvo?'origem':''}"><td>${quando(e.t)}</td>
+        <td>${e.fim===null?'<b style="color:var(--crit)">ainda em baixo</b>':durac(e.fim-e.t)}</td>
+        <td class="esq-c">${esc(e.alvo)}${e.critico?' <span class="etq">crítico</span>':''}</td>
+        <td class="esq-c">${e.tipo==='reinicio'?'reinício':'queda'}</td><td class="esq-c">${esc(e.causa||'—')}</td></tr>`).join('')
+      + '</tbody>'
+    : '<tbody><tr><td>Sem eventos neste período.</td></tr></tbody>';
+
+  // saude das ligacoes
+  const cs = document.getElementById('casa-saude');
+  const S = porOrdem(C.saude||[], s=>s.alvo);
+  cs.hidden = !S.length;
+  if(S.length){
+    const f = (v,u='') => v===null||v===undefined ? '—' : v+u;
+    document.getElementById('tab-saude').innerHTML =
+      '<thead><tr><th>Alvo</th><th>Velocidade</th><th>Erros 24 h</th><th>Perdas</th><th>Latência</th><th class="esq-c">Motivo</th></tr></thead><tbody>'
+      + S.map(s=>{ const baixa = s.vel!==null && s.esperada && s.vel < s.esperada;
+        return `<tr><td>${esc(s.alvo)}</td>
+        <td${baixa?' style="color:var(--deg);font-weight:600"':''}>${s.vel===null?'—':s.vel+(s.esperada?' / '+s.esperada:'')+' Mbps'}</td>
+        <td>${f(s.erros24)}</td><td>${f(s.perdas,' %')}</td><td>${f(s.lat,' ms')}</td>
+        <td style="text-align:left">${esc(s.motivo||'')}</td></tr>`; }).join('') + '</tbody>';
+    const nomesE = porOrdem(Object.keys(C.erros), n=>n);
+    document.getElementById('casa-erros').hidden = !nomesE.length;
+    if(nomesE.length){
+      const tem = [...new Set(Object.values(C.erros).flatMap(s=>s.map(p=>p[0])))].sort((a,b)=>a-b);
+      const series = nomesE.map((n,i)=>{ const m = new Map(C.erros[n]);
+        return {nome:n, cor:cor(i+1), v:tem.map(t=>m.has(t)?m.get(t):null)}; });
+      linhas('c-erros','leg-erros',series,{minZero:true,tempos:tem});
+    }
+  }
+}
+
+/* ---------- junta tudo, por janela escolhida ---------- */
+function renderizarTudo(manter){
+  if(!DADOS[chaveVista]) return;
+  if(manter !== true) posRolo.clear(); // abre no mais recente
+  D = DADOS[chaveVista];
+  if(AO_VIVO) geradoVisto = geradoDe[chaveVista];
+  T = D.tempos; t0 = D.de || T[0]; t1 = T[T.length-1] || t0+1;
+  W = Math.max(760, Math.min(1060, T.length*2));
+  FAIXAS = (D.faixas && D.faixas.length) ? D.faixas : D.dispositivos;
+
+  marcarJanela();
+
+  document.getElementById('periodo-range').textContent = `${D.inicio} → ${D.fim}`;
+  /* ao vivo, a idade fica em linha propria: muda a cada segundo e nao pode
+     fazer a pagina saltar ao mudar de uma para duas linhas */
+  document.getElementById('periodo-meta').innerHTML =
+    `${D.horas} h · ${D.amostras} amostras de 60 s`
+    + (AO_VIVO ? '<span id="idade" style="display:block"></span>' : ` · gerado ${D.gerado}`);
+
+  const piorRec = [...FAIXAS].sort((a,b)=>b.recon-a.recon)[0];
+  const tiles = [
+    {k:'Quedas no período', v:FAIXAS.reduce((s,d)=>s+d.recon,0),
+     n:piorRec ? `pior: ${piorRec.rotulo} (${piorRec.recon})` : ''},
+    ...(D.tem_unifi
+      ? D.dispositivos.map(d=>({k:d.rotulo, v:d.pct_online+'% online',
+          n:`${d.sinal_mediano??'—'} dBm · ${d.recon} reconexões`}))
+      : D.ha.map(h=>({k:h.rotulo, v:h.pct_online+' %',
+          n:`online · ${h.quedas} quedas`})))
+  ];
+  document.getElementById('tiles').innerHTML = tiles.map(t=>
+    `<div class="tile"><div class="k">${t.k}</div><div class="v">${t.v}</div><div class="n">${t.n}</div></div>`).join('');
+
+  desenharTimeline('c-timeline', FAIXAS);
+  desenharSinalTermostatos();
+  desenharTabelas();
+  desenharRede();
+  desenharGrupo('camaras', D.camaras);
+  desenharGrupo('outros', D.outros);
+  desenharCasa();
+  montarAbas();
+  if(AO_VIVO) mostrarIdade();
+}
+
+/* ---------- modo ao vivo ---------- */
+const CICLO_MS = 60000, ESPERA_MAX_MS = 300000, LIMITE_MS = 15000, VELHO_S = 180;
+const geradoDe = {};      // chave -> X-Gerado dos dados guardados
+let geradoVisto = 0;      // X-Gerado dos dados desenhados
+let geradoRecente = 0;    // o mais novo das 24 h (serve para o aviso em qualquer janela)
+let pedidoEmCurso = null, relogio = null, repetir = false, falhas = 0;
+let porDesenhar = false, dedo = false;
+
+/* Nao redesenhar debaixo do dedo, do tooltip ou a meio de um deslize. */
+const ocupado = () => dedo || tip.style.opacity === '1' || Date.now()-ultimoScroll < 600;
+
+function redesenharSemSaltar(){
+  const x = scrollX, y = scrollY;
+  const rolos = [...document.querySelectorAll('.scroll')].map(e=>[e, e.scrollLeft]);
+  renderizarTudo(true);
+  rolos.forEach(([e,v])=>{ if(v) e.scrollLeft = v; });
+  if(scrollY !== y) scrollTo(x, y);
+}
+
+function aplicar(jaAgora){
+  if(!porDesenhar || (!jaAgora && ocupado())) return;
+  porDesenhar = false;
+  if(chaveVista === chaveJanela && D) return redesenharSemSaltar();
+  chaveVista = chaveJanela; // outra janela: abre no mais recente
+  renderizarTudo();
+}
+
+const haQuanto = s => s<60 ? `${s} s` : s<3600 ? `${Math.floor(s/60)} min`
+  : `${Math.floor(s/3600)} h ${String(Math.floor(s%3600/60)).padStart(2,'0')} min`;
+const idadeDe = g => Math.max(0, Math.floor(Date.now()/1000 - g));
+
+function mostrarIdade(){
+  const e = document.getElementById('idade');
+  if(e) e.textContent = chaveVista !== chaveJanela
+    ? `a carregar ${ROTULOS_JANELA[chaveJanela]}…` : `atualizado há ${haQuanto(idadeDe(geradoVisto))}`;
+  if(!D){
+    document.getElementById('periodo-range').textContent = 'A carregar…';
+    document.getElementById('periodo-meta').textContent =
+      falhas ? 'Sem resposta do servidor. Vou tentar outra vez.' : 'A pedir os dados.';
+  }
+  const aviso = document.getElementById('sem-novos');
+  const velho = geradoRecente && idadeDe(geradoRecente) > VELHO_S;
+  aviso.hidden = !velho;
+  const texto = velho ? `Sem dados novos há ${haQuanto(idadeDe(geradoRecente))}. `
+    + (falhas ? 'Não consigo ligar ao servidor; vou tentar outra vez.'
+              : 'O Mac mini pode estar desligado ou sem Internet.') : '';
+  if(aviso.textContent !== texto) aviso.textContent = texto;
+}
+
+async function pedir(caminho, sinal){
+  const r = await fetch(FONTE + caminho, {signal:sinal, cache:'no-store'});
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r;
+}
+
+async function atualizar(){
+  clearTimeout(relogio);
+  if(document.hidden) return;
+  if(pedidoEmCurso){ repetir = true; return; } // nunca dois pedidos ao mesmo tempo
+  const controlo = pedidoEmCurso = new AbortController();
+  const limite = setTimeout(()=>controlo.abort(), LIMITE_MS);
+  const chave = chaveJanela;
+  try{
+    if(chave !== '24h'){ // os 7 d chegam de 15 em 15 min: a saude ve-se pelas 24 h
+      const estado = await (await pedir('/estado', controlo.signal)).json();
+      geradoRecente = Math.max(geradoRecente, estado['24h'] || 0);
+    }
+    const r = await pedir(`/dados/${chave}` + (geradoDe[chave] ? `?desde=${geradoDe[chave]}` : ''),
+                          controlo.signal);
+    if(r.status !== 204){
+      const gerado = Number(r.headers.get('X-Gerado'));
+      if(!gerado) throw new Error('sem X-Gerado');
+      DADOS[chave] = await r.json();
+      geradoDe[chave] = gerado;
+      if(chave === '24h') geradoRecente = Math.max(geradoRecente, gerado);
+      if(chave === chaveJanela) porDesenhar = true;
+    }
+    falhas = 0;
+  }catch(erro){
+    if(!controlo.escondido){ falhas++; console.warn('Atualizacao falhou:', erro.message); }
+  }
+  clearTimeout(limite);
+  pedidoEmCurso = null;
+  if(document.hidden) return;
+  /* o proximo fica marcado antes de desenhar: um erro a desenhar nao para o ciclo */
+  if(repetir){ repetir = false; relogio = setTimeout(atualizar, 0); }
+  else relogio = setTimeout(atualizar,
+    falhas ? Math.min(CICLO_MS * 2**(falhas-1), ESPERA_MAX_MS) : CICLO_MS);
+  aplicar();
+  mostrarIdade();
+}
+
+function escolherJanela(c){
+  if(c === chaveJanela) return;
+  chaveJanela = c; marcarJanela();
+  if(DADOS[c]){ porDesenhar = true; aplicar(true); }
+  mostrarIdade();
+  falhas = 0; atualizar();
+}
+
+function iniciarAoVivo(){
+  marcarJanela();
+  const noGrafico = e => e.target instanceof Element && e.target.closest('svg,.tl-rolo,.scroll');
+  addEventListener('touchstart', e=>{ if(noGrafico(e)) dedo = true; }, {passive:true, capture:true});
+  const largou = e => { if(!e.touches.length) dedo = false; };
+  addEventListener('touchend', largou, {passive:true, capture:true});
+  addEventListener('touchcancel', largou, {passive:true, capture:true});
+  addEventListener('mousedown', e=>{ if(noGrafico(e)) dedo = true; }, true);
+  addEventListener('mouseup', ()=>{ dedo = false; }, true);
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden){
+      clearTimeout(relogio);
+      dedo = false; tip.style.opacity = 0;
+      if(pedidoEmCurso){ pedidoEmCurso.escondido = true; pedidoEmCurso.abort(); }
+    } else { falhas = 0; mostrarIdade(); atualizar(); }
+  });
+  setInterval(()=>{ if(!document.hidden){ aplicar(); mostrarIdade(); } }, 1000);
+  mostrarIdade();
+  atualizar();
+}
+
+function redesenhar(){
+  if(!AO_VIVO) return renderizarTudo();
+  if(D) redesenharSemSaltar();
+}
+if(AO_VIVO) iniciarAoVivo(); else renderizarTudo();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redesenhar);
+/* rodar o telemovel muda a largura; o iOS tambem dispara resize so na altura */
+let larguraEcra = innerWidth, esperaLargura;
+addEventListener('resize', ()=>{ if(innerWidth===larguraEcra) return; larguraEcra=innerWidth;
+  clearTimeout(esperaLargura); esperaLargura=setTimeout(redesenhar,200); });
+</script>
+</body>
+</html>
